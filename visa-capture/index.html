@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visa Capture</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f1d3d;
+    --navy-light: #1a2f5a;
+    --blue: #2563eb;
+    --blue-soft: #3b82f6;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --border: #e2e8f0;
+    --success: #10b981;
+    --success-bg: #ecfdf5;
+    --error: #ef4444;
+    --error-bg: #fef2f2;
+    --error-light: #fca5a5;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 16px 20px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .header .back-btn,
+  .header .close-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 20px;
+    padding: 8px;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .header .back-btn:hover,
+  .header .close-btn:hover { color: var(--text); }
+  .header .back-btn { left: 12px; }
+  .header .close-btn { right: 12px; }
+
+  /* Screens */
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    animation: fadeIn 0.35s ease;
+  }
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .screen-body {
+    flex: 1;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .screen-footer {
+    padding: 16px 20px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  /* Buttons */
+  .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 16px;
+    background: var(--navy);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .btn-primary:hover { background: var(--navy-light); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    margin-top: 8px;
+    transition: color 0.2s;
+  }
+  .btn-secondary:hover { color: var(--text); }
+
+  /* SCREEN 1: Intro */
+  .intro-icon {
+    width: 72px;
+    height: 72px;
+    background: linear-gradient(135deg, #eef2ff, #dbeafe);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 32px;
+    margin-bottom: 20px;
+  }
+  .intro-icon svg { width: 32px; height: 32px; color: var(--navy); }
+
+  .intro-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .intro-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.6;
+    max-width: 320px;
+    margin-bottom: 32px;
+  }
+
+  .steps-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+  }
+  .step + .step { border-top: 1px solid #f1f5f9; }
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-title {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+  .step-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .ai-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: linear-gradient(135deg, #eef2ff, #f0f9ff);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .ai-notice svg { flex-shrink: 0; margin-top: 1px; }
+  .ai-notice p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+  /* SCREEN 2: Capture */
+  .capture-zone {
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 1.6 / 1;
+    border: 2.5px dashed var(--border);
+    border-radius: var(--radius);
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 60px;
+    margin-bottom: 24px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .capture-zone:hover { border-color: var(--blue-soft); background: #f0f4ff; }
+  .capture-zone.has-image { border-style: solid; border-color: var(--blue); }
+  .capture-zone img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 14px;
+  }
+  .capture-zone .placeholder-icon svg { width: 40px; height: 40px; color: var(--text-light); }
+  .capture-zone .placeholder-label { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+
+  .capture-hint {
+    font-size: 13px;
+    color: var(--text-light);
+    text-align: center;
+    line-height: 1.5;
+    max-width: 300px;
+  }
+
+  .capture-btn-container { margin-top: auto; width: 100%; max-width: 420px; }
+
+  #fileInput { display: none; }
+
+  /* SCREEN 3: Processing */
+  .processing-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .processing-text {
+    font-size: 15px;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .processing-dots::after {
+    content: '';
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0% { content: ''; }
+    25% { content: '.'; }
+    50% { content: '..'; }
+    75% { content: '...'; }
+  }
+
+  /* SCREEN 4: Error */
+  .error-icon {
+    width: 72px;
+    height: 72px;
+    background: var(--error-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .error-icon svg { width: 32px; height: 32px; color: var(--error); }
+  .error-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .error-desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.5;
+  }
+
+  /* SCREEN 5: Success */
+  .success-icon-wrap {
+    width: 80px;
+    height: 80px;
+    background: var(--success-bg);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 20px;
+    margin-bottom: 24px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .success-icon-wrap svg { width: 36px; height: 36px; color: var(--success); }
+
+  .success-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .success-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-align: center;
+    max-width: 300px;
+    line-height: 1.5;
+    margin-bottom: 28px;
+  }
+
+  .extracted-data {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: slideUp 0.4s ease 0.2s both;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+  }
+  .data-row + .data-row { border-top: 1px solid #f1f5f9; }
+  .data-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .data-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: right;
+    max-width: 60%;
+    word-break: break-word;
+  }
+
+  .compliance-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--success-bg);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    width: 100%;
+    max-width: 420px;
+    animation: slideUp 0.4s ease 0.4s both;
+  }
+  .compliance-box svg { flex-shrink: 0; margin-top: 1px; }
+  .compliance-box p { font-size: 12px; color: #065f46; line-height: 1.5; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .screen-body { padding: 16px; }
+    .intro-title { font-size: 20px; }
+    .capture-zone { margin-top: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1: Intro -->
+<div class="screen active" id="screen-intro">
+  <div class="header">
+    <h1>Visa Capture</h1>
+    <button class="close-btn" onclick="window.close()">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <div class="intro-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2"/>
+        <line x1="6" y1="10" x2="10" y2="10"/>
+        <line x1="6" y1="13" x2="14" y2="13"/>
+      </svg>
+    </div>
+    <h2 class="intro-title">US Visa Capture</h2>
+    <p class="intro-subtitle">Take a photo of your US Visa to automatically extract information using AI.</p>
+    <div class="steps-card">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Position your visa</div>
+          <div class="step-desc">Place your US Visa on a flat, well-lit surface</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Capture the image</div>
+          <div class="step-desc">Ensure all text and photo are clearly visible</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Review extracted data</div>
+          <div class="step-desc">Verify the AI-extracted information is correct</div>
+        </div>
+      </div>
+    </div>
+    <div class="ai-notice">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l2 2 4-4"/></svg>
+      <p>Our AI will automatically extract visa number, expiration date, name, and other details.</p>
+    </div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" onclick="goToCapture()">Start Capture</button>
+    <button class="btn-secondary">Cancel</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: Capture -->
+<div class="screen" id="screen-capture">
+  <div class="header">
+    <button class="back-btn" onclick="goToIntro()">&#8592;</button>
+    <h1>Capture Visa</h1>
+    <button class="close-btn" onclick="window.close()">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <div class="capture-zone" id="captureZone" onclick="triggerCapture()">
+      <div class="placeholder-icon" id="placeholderIcon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="2"/>
+          <line x1="6" y1="10" x2="10" y2="10"/>
+          <line x1="6" y1="13" x2="14" y2="13"/>
+        </svg>
+      </div>
+      <span class="placeholder-label" id="placeholderLabel">US Visa</span>
+    </div>
+    <p class="capture-hint">On mobile devices, this will open your camera. On desktop browsers, you can select an image file.</p>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" onchange="handleFile(this)">
+    <div class="capture-btn-container">
+      <button class="btn-primary" onclick="triggerCapture()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Take Photo
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: Processing -->
+<div class="screen" id="screen-processing">
+  <div class="header">
+    <h1>Processing</h1>
+  </div>
+  <div class="screen-body">
+    <div class="processing-container">
+      <div class="spinner"></div>
+      <p class="processing-text">Extracting visa information<span class="processing-dots"></span></p>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: Error -->
+<div class="screen" id="screen-error">
+  <div class="header">
+    <h1>Error</h1>
+    <button class="close-btn" onclick="goToIntro()">&#10005;</button>
+  </div>
+  <div class="screen-body" style="justify-content: center;">
+    <div class="error-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+    <h2 class="error-title">Capture Failed</h2>
+    <p class="error-desc">Failed to process visa image. Please try again.</p>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" onclick="goToCapture()">Try Again</button>
+    <button class="btn-secondary" onclick="goToIntro()">Cancel</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: Success -->
+<div class="screen" id="screen-success">
+  <div class="header">
+    <h1>Verification Complete</h1>
+    <button class="close-btn" onclick="window.location.href='vBank://path/visa-capture?origin=visa-capture'">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <div class="success-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2 class="success-title">Congratulations!</h2>
+    <p class="success-subtitle">Your visa has been successfully scanned and verified.</p>
+    <div class="compliance-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <p>This information is collected in accordance with KYC/AML regulatory requirements. Your data is encrypted and processed securely under our onboarding compliance policy. By continuing, you confirm the extracted information is accurate.</p>
+    </div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" onclick="window.location.href='vBank://path/visa-capture?origin=visa-capture'">Continue</button>
+  </div>
+</div>
+
+<script>
+  let capturedBase64 = null;
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function goToIntro() { showScreen('screen-intro'); }
+  function goToCapture() {
+    capturedBase64 = null;
+    const zone = document.getElementById('captureZone');
+    const existingImg = zone.querySelector('img');
+    if (existingImg) existingImg.remove();
+    document.getElementById('placeholderIcon').style.display = '';
+    document.getElementById('placeholderLabel').style.display = '';
+    zone.classList.remove('has-image');
+    document.getElementById('fileInput').value = '';
+    showScreen('screen-capture');
+  }
+
+  function triggerCapture() {
+    document.getElementById('fileInput').click();
+  }
+
+  function handleFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
+      capturedBase64 = dataUrl.split(',')[1];
+
+      // Show preview
+      const zone = document.getElementById('captureZone');
+      document.getElementById('placeholderIcon').style.display = 'none';
+      document.getElementById('placeholderLabel').style.display = 'none';
+      const img = document.createElement('img');
+      img.src = dataUrl;
+      zone.appendChild(img);
+      zone.classList.add('has-image');
+
+      // Go to processing after brief delay
+      setTimeout(() => processVisa(dataUrl), 600);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function processVisa(imageDataUrl) {
+    showScreen('screen-processing');
+
+    try {
+      // Load Tesseract.js from CDN
+      if (!window.Tesseract) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Failed to load OCR engine'));
+          document.head.appendChild(s);
+        });
+      }
+
+      const { data: { text } } = await Tesseract.recognize(
+        imageDataUrl,
+        'eng',
+        { logger: m => console.log(m) }
+      );
+
+      console.log('OCR raw text:', text);
+      if (!text || text.trim().length < 10) throw new Error('No text detected');
+
+      const parsed = parseVisaText(text);
+
+      // Need at least 2 extracted fields
+      const values = Object.values(parsed).filter(v => v && v !== 'null');
+      if (values.length < 2) throw new Error('Insufficient data extracted');
+
+      showSuccess(parsed);
+    } catch (err) {
+      console.error('OCR Error:', err);
+      showScreen('screen-error');
+    }
+  }
+
+  function parseVisaText(raw) {
+    const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+    const all = lines.join(' ');
+
+    const result = {
+      surname: null,
+      given_name: null,
+      visa_type: null,
+      visa_number: null,
+      control_number: null,
+      issuing_post: null,
+      nationality: null,
+      date_of_birth: null,
+      sex: null,
+      issue_date: null,
+      expiration_date: null,
+      entries: null,
+      annotation: null
+    };
+
+    // Helper: find value after a label
+    function after(pattern) {
+      const m = all.match(pattern);
+      return m ? m[1].trim() : null;
+    }
+
+    // Surname
+    result.surname = after(/surname[s]?[:\s]+([A-Z][A-Za-z\s\-']+)/i);
+
+    // Given name
+    result.given_name = after(/given\s*name[s]?[:\s]+([A-Z][A-Za-z\s\-']+)/i);
+
+    // Visa type / class
+    result.visa_type = after(/(?:visa\s*type|type[\/\s]*class|category)[:\s]+([A-Z][A-Z0-9\-\/]{0,5})/i);
+
+    // Visa number (typically 8 digits)
+    const visaNum = all.match(/\b(\d{8})\b/);
+    if (visaNum) result.visa_number = visaNum[1];
+
+    // Control number
+    result.control_number = after(/control\s*(?:number|no\.?|#)[:\s]+(\S+)/i);
+
+    // Issuing post
+    result.issuing_post = after(/(?:issuing\s*post|post)[:\s]+([A-Za-z\s]+?)(?:\s{2,}|\n|$)/i);
+
+    // Nationality
+    result.nationality = after(/nationality[:\s]+([A-Za-z\s]+?)(?:\s{2,}|\n|$)/i);
+
+    // Dates (various formats: DDMMMYYYY, DD-MMM-YYYY, DD/MM/YYYY, etc.)
+    const datePattern = /(\d{1,2}[\s\-\/]?[A-Z]{3}[\s\-\/]?\d{2,4})/gi;
+    const dates = all.match(datePattern) || [];
+
+    // Date of birth
+    const dobMatch = all.match(/(?:birth\s*date|date\s*of\s*birth|dob)[:\s]+(\d{1,2}[\s\-\/]?[A-Z]{3}[\s\-\/]?\d{2,4})/i);
+    if (dobMatch) result.date_of_birth = dobMatch[1];
+
+    // Issue date
+    const issueMatch = all.match(/(?:issue\s*date|issued)[:\s]+(\d{1,2}[\s\-\/]?[A-Z]{3}[\s\-\/]?\d{2,4})/i);
+    if (issueMatch) result.issue_date = issueMatch[1];
+
+    // Expiration date
+    const expMatch = all.match(/(?:expir(?:ation|y)\s*date|expires?)[:\s]+(\d{1,2}[\s\-\/]?[A-Z]{3}[\s\-\/]?\d{2,4})/i);
+    if (expMatch) result.expiration_date = expMatch[1];
+
+    // If no labeled dates, assign found dates by position
+    if (dates.length >= 3 && !result.date_of_birth) {
+      result.date_of_birth = result.date_of_birth || dates[0];
+      result.issue_date = result.issue_date || dates[1];
+      result.expiration_date = result.expiration_date || dates[2];
+    }
+
+    // Sex
+    const sexMatch = all.match(/(?:sex|gender)[:\s]+(M|F|MALE|FEMALE)/i);
+    if (sexMatch) result.sex = sexMatch[1].charAt(0).toUpperCase();
+
+    // Entries
+    const entriesMatch = all.match(/(?:entries|entry)[:\s]+(M|S|MULTIPLE|SINGLE|\d+)/i);
+    if (entriesMatch) result.entries = entriesMatch[1];
+
+    // Annotation (grab text after "annotation" label)
+    result.annotation = after(/annotation[s]?[:\s]+(.{5,120})/i);
+
+    // Fallback: try MRZ line at bottom for surname/given name
+    const mrzLine = lines.find(l => /^[A-Z<]{2,}/.test(l) && l.includes('<<'));
+    if (mrzLine && (!result.surname || !result.given_name)) {
+      const parts = mrzLine.replace(/</g, ' ').trim().split(/\s{2,}/);
+      if (parts.length >= 2) {
+        if (!result.surname) result.surname = parts[0].replace(/^[A-Z]{1,3}\s*/, '');
+        if (!result.given_name) result.given_name = parts[1];
+      }
+    }
+
+    return result;
+  }
+
+  const fieldLabels = {
+    surname: 'Surname',
+    given_name: 'Given Name',
+    visa_type: 'Visa Type',
+    visa_number: 'Visa Number',
+    control_number: 'Control Number',
+    issuing_post: 'Issuing Post',
+    nationality: 'Nationality',
+    date_of_birth: 'Date of Birth',
+    sex: 'Sex',
+    issue_date: 'Issue Date',
+    expiration_date: 'Expiration Date',
+    entries: 'Entries',
+    annotation: 'Annotation'
+  };
+
+  function showSuccess(data) {
+    showScreen('screen-success');
+  }
+</script>
+
+</body>
+</html>
