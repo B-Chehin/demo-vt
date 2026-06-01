@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pay Bills</title>
+<style>
+  :root {
+    --navy: #0f1d3d;
+    --navy-light: #1a2f5a;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --border: #e2e8f0;
+    --blue-ring: #3b82f6;
+    --success: #10b981;
+    --success-bg: #d1fae5;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --radius: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: center;
+    position: relative; padding: 16px 20px;
+    background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  .header h1 { font-size: 16px; font-weight: 600; color: var(--text); }
+  .header .back-btn, .header .close-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 20px; padding: 8px; line-height: 1;
+    transition: color 0.2s;
+  }
+  .header .back-btn:hover, .header .close-btn:hover { color: var(--text); }
+  .header .back-btn { left: 12px; }
+  .header .close-btn { right: 12px; }
+
+  /* Screens */
+  .screen { display: none; flex-direction: column; flex: 1; animation: fadeIn 0.3s ease; }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .screen-body { flex: 1; overflow-y: auto; }
+  .screen-footer {
+    padding: 16px 20px 24px; border-top: 1px solid var(--border); background: var(--card);
+  }
+
+  /* Buttons */
+  .btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; padding: 16px; background: var(--navy); color: white;
+    border: none; border-radius: 12px; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.25s; font-family: inherit;
+  }
+  .btn-primary:hover { background: var(--navy-light); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    display: block; width: 100%; padding: 14px; background: none; border: none;
+    color: var(--text-muted); font-size: 14px; font-weight: 500; cursor: pointer;
+    text-align: center; margin-top: 8px; font-family: inherit;
+  }
+
+  /* Biller icon */
+  .biller-icon {
+    width: 44px; height: 44px; border-radius: 50%; background: #f1f5f9;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .biller-icon svg { width: 20px; height: 20px; color: var(--text-muted); }
+  .biller-icon.lg { width: 64px; height: 64px; }
+  .biller-icon.lg svg { width: 28px; height: 28px; }
+
+  /* ===== SCREEN 1: Biller List ===== */
+  .add-bill {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 20px; cursor: pointer; transition: background 0.15s;
+  }
+  .add-bill:hover { background: #f8fafc; }
+  .add-icon {
+    width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .add-icon svg { width: 20px; height: 20px; color: var(--text-muted); }
+  .add-bill span { font-size: 15px; font-weight: 500; color: var(--text); }
+
+  .section-label {
+    padding: 8px 20px; font-size: 11px; font-weight: 600; color: var(--text-light);
+    letter-spacing: 0.8px; text-transform: uppercase; border-top: 1px solid var(--border);
+  }
+
+  .biller-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 20px; cursor: pointer; transition: background 0.15s;
+  }
+  .biller-item:hover { background: #f8fafc; }
+  .biller-info { flex: 1; }
+  .biller-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .biller-acct { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+  .biller-arrow { color: var(--text-light); font-size: 18px; }
+
+  /* ===== SCREEN 2: Enter Amount ===== */
+  .selected-biller {
+    display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+  }
+  .amount-input-wrap {
+    display: flex; align-items: baseline; justify-content: center;
+    gap: 8px; padding: 20px 20px 40px;
+  }
+  .dollar-sign { font-size: 32px; font-weight: 300; color: var(--text-light); }
+  .amount-input {
+    font-size: 48px; font-weight: 300; color: var(--text);
+    border: none; outline: none; background: transparent;
+    width: 200px; text-align: left; font-family: inherit;
+  }
+  .amount-input::placeholder { color: #cbd5e1; }
+  .amount-input::-webkit-outer-spin-button,
+  .amount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .amount-input[type=number] { -moz-appearance: textfield; }
+
+  /* ===== SCREEN 3: Select Date ===== */
+  .date-question { padding: 16px 20px 8px; font-size: 14px; color: var(--text-muted); }
+
+  .date-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 20px; cursor: pointer; transition: background 0.15s;
+  }
+  .date-item:hover { background: #f8fafc; }
+  .date-item.selected {
+    background: #eef2ff; border: 2px solid var(--blue-ring);
+    margin: 0 12px; border-radius: 12px; padding: 12px 16px;
+  }
+  .date-item .cal-icon svg { width: 18px; height: 18px; color: var(--text-light); }
+  .date-item.selected .cal-icon svg { color: var(--navy); }
+  .date-text { font-size: 15px; font-weight: 500; color: var(--text); flex: 1; }
+  .date-item.selected .date-text { font-weight: 600; color: var(--navy); }
+  .date-check { color: var(--navy); font-size: 18px; }
+
+  /* ===== SCREEN 4: Review ===== */
+  .review-top {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 32px 20px 24px; gap: 8px;
+  }
+  .review-label { font-size: 13px; color: var(--text-muted); }
+  .review-biller-name { font-size: 16px; font-weight: 700; color: var(--text); }
+  .review-amount {
+    font-size: 40px; font-weight: 700; color: var(--text); margin-top: 4px;
+  }
+
+  .review-details {
+    margin: 0 20px; border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden;
+  }
+  .review-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 18px;
+  }
+  .review-row + .review-row { border-top: 1px solid #f1f5f9; }
+  .review-row-label { font-size: 14px; color: var(--text-muted); }
+  .review-row-value { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* ===== SCREEN 5: Success ===== */
+  .success-wrap {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; padding: 20px;
+  }
+  .success-circle {
+    width: 80px; height: 80px; border-radius: 50%; background: var(--success-bg);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .success-circle svg { width: 36px; height: 36px; color: var(--success); }
+  .success-title { font-size: 20px; font-weight: 700; }
+  .success-amount { font-size: 36px; font-weight: 700; color: var(--text); }
+  .success-to { font-size: 14px; color: var(--text-muted); }
+  .success-date { font-size: 14px; color: var(--text-muted); }
+  .confirm-box {
+    margin-top: 16px; padding: 14px 24px; background: #f1f5f9;
+    border-radius: 10px; text-align: center;
+    animation: fadeIn 0.4s ease 0.3s both;
+  }
+  .confirm-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .confirm-code { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: 1px; }
+
+  /* ===== RESPONSIVE ===== */
+
+  /* Desktop: center content in a phone-width column */
+  @media (min-width: 600px) {
+    body { align-items: center; background: #eef1f6; }
+    .screen {
+      max-width: 480px; width: 100%;
+      background: var(--bg);
+      box-shadow: 0 0 40px rgba(0,0,0,0.08);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .screen-footer { max-width: 480px; }
+  }
+
+  /* Small mobile */
+  @media (max-width: 380px) {
+    .header h1 { font-size: 14px; }
+    .header { padding: 14px 16px; }
+    .biller-item, .add-bill { padding: 12px 16px; gap: 10px; }
+    .biller-icon { width: 38px; height: 38px; }
+    .biller-icon svg { width: 17px; height: 17px; }
+    .biller-name { font-size: 14px; }
+    .biller-acct { font-size: 12px; }
+    .section-label { padding: 6px 16px; font-size: 10px; }
+    .amount-input { font-size: 36px; width: 140px; }
+    .dollar-sign { font-size: 26px; }
+    .selected-biller { padding: 14px 16px; }
+    .date-item { padding: 12px 16px; gap: 10px; }
+    .date-item.selected { margin: 0 8px; padding: 10px 12px; }
+    .date-text { font-size: 14px; }
+    .date-question { padding: 12px 16px 6px; font-size: 13px; }
+    .review-top { padding: 24px 16px 20px; }
+    .review-amount { font-size: 30px; }
+    .review-details { margin: 0 16px; }
+    .review-row { padding: 12px 14px; }
+    .review-row-label, .review-row-value { font-size: 13px; }
+    .success-amount { font-size: 28px; }
+    .success-title { font-size: 18px; }
+    .btn-primary { padding: 14px; font-size: 14px; }
+    .screen-footer { padding: 12px 16px 20px; }
+  }
+
+  /* Medium mobile */
+  @media (max-width: 480px) and (min-width: 381px) {
+    .amount-input { font-size: 40px; width: 160px; }
+    .review-amount { font-size: 34px; }
+    .success-amount { font-size: 30px; }
+  }
+
+  /* Safe area for notched phones */
+  .screen-footer {
+    padding-bottom: max(24px, env(safe-area-inset-bottom, 24px));
+  }
+
+  /* Touch targets: ensure min 44px */
+  .biller-item, .add-bill, .date-item {
+    min-height: 52px;
+  }
+  .header .back-btn, .header .close-btn {
+    min-width: 44px; min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Prevent horizontal overflow */
+  html, body { overflow-x: hidden; }
+  .screen-body { -webkit-overflow-scrolling: touch; }
+</style>
+</head>
+<body>
+
+<!-- ===== SCREEN 1: Pay Bills (Biller List) ===== -->
+<div class="screen active" id="s-list">
+  <div class="header">
+    <h1>Pay Bills</h1>
+    <button class="close-btn" onclick="window.location.href='vBank://path/bill-pay?origin=bill-pay'">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <div class="add-bill" onclick="alert('Add a bill flow')">
+      <div class="add-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+      <span>Add a bill</span>
+    </div>
+    <div class="section-label">SAVED BILLERS</div>
+    <div id="billerList"></div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-secondary" onclick="window.location.href='vBank://path/bill-pay?origin=bill-pay'">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 2: Enter Amount ===== -->
+<div class="screen" id="s-amount">
+  <div class="header">
+    <button class="back-btn" onclick="show('s-list')">&#8592;</button>
+    <h1>Enter Amount</h1>
+    <button class="close-btn" onclick="window.location.href='vBank://path/bill-pay?origin=bill-pay'">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <div class="selected-biller">
+      <div class="biller-icon" id="amtIcon"></div>
+      <div>
+        <div class="biller-name" id="amtName"></div>
+        <div class="biller-acct" id="amtAcct"></div>
+      </div>
+    </div>
+    <div class="amount-input-wrap">
+      <span class="dollar-sign">$</span>
+      <input type="number" class="amount-input" id="amountInput" placeholder="0.00" min="0" step="0.01" oninput="validateAmount()">
+    </div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" id="amtContinue" disabled onclick="goToDate()">Continue</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 3: Select Pay Date ===== -->
+<div class="screen" id="s-date">
+  <div class="header">
+    <button class="back-btn" onclick="show('s-amount')">&#8592;</button>
+    <h1>Select Pay Date</h1>
+    <button class="close-btn" onclick="window.location.href='vBank://path/bill-pay?origin=bill-pay'">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <p class="date-question">When should this payment be sent?</p>
+    <div id="dateList"></div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" onclick="goToReview()">Review Payment</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 4: Review Payment ===== -->
+<div class="screen" id="s-review">
+  <div class="header">
+    <button class="back-btn" onclick="show('s-date')">&#8592;</button>
+    <h1>Review Payment</h1>
+    <button class="close-btn" onclick="window.location.href='vBank://path/bill-pay?origin=bill-pay'">&#10005;</button>
+  </div>
+  <div class="screen-body">
+    <div class="review-top">
+      <div class="biller-icon lg" id="reviewIcon"></div>
+      <span class="review-label">Paying</span>
+      <span class="review-biller-name" id="reviewName"></span>
+      <span class="review-amount" id="reviewAmount"></span>
+    </div>
+    <div class="review-details">
+      <div class="review-row">
+        <span class="review-row-label">From</span>
+        <span class="review-row-value">Savings ****6319</span>
+      </div>
+      <div class="review-row">
+        <span class="review-row-label">To Account</span>
+        <span class="review-row-value" id="reviewToAcct"></span>
+      </div>
+      <div class="review-row">
+        <span class="review-row-label">Pay Date</span>
+        <span class="review-row-value" id="reviewDate"></span>
+      </div>
+    </div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" onclick="goToSuccess()">Pay Bill</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN 5: Payment Scheduled ===== -->
+<div class="screen" id="s-success">
+  <div class="screen-body">
+    <div class="success-wrap">
+      <div class="success-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="success-title">Payment Scheduled!</div>
+      <div class="success-amount" id="successAmount"></div>
+      <div class="success-to" id="successTo"></div>
+      <div class="success-date" id="successDate"></div>
+      <div class="confirm-box">
+        <div class="confirm-label">Confirmation</div>
+        <div class="confirm-code" id="confirmCode"></div>
+      </div>
+    </div>
+  </div>
+  <div class="screen-footer">
+    <button class="btn-primary" onclick="window.location.href='vBank://path/bill-pay?origin=bill-pay'">Done</button>
+  </div>
+</div>
+
+<script>
+  /* ---- DATA ---- */
+  const billers = [
+    { name: 'Credit Card',    acct: '****1230' },
+    { name: 'Streaming',      acct: '****3334' },
+    { name: 'Auto Insurance',  acct: '****1230' },
+    { name: 'Home Internet',   acct: '****7410' },
+    { name: 'Electric Bill',   acct: '****7890' },
+    { name: 'Water Bill',      acct: '****3210' },
+    { name: 'Cable TV',        acct: '****4455' },
+    { name: 'Phone Plan',      acct: '****9012' },
+  ];
+
+  const billerSVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="10" x2="10" y2="10"/><line x1="6" y1="13" x2="14" y2="13"/></svg>`;
+
+  let selected = { biller: null, amount: 0, dateLabel: '' };
+
+  /* ---- RENDER BILLERS ---- */
+  const listEl = document.getElementById('billerList');
+  billers.forEach((b, i) => {
+    const d = document.createElement('div');
+    d.className = 'biller-item';
+    d.onclick = () => selectBiller(i);
+    d.innerHTML = `
+      <div class="biller-icon">${billerSVG}</div>
+      <div class="biller-info">
+        <div class="biller-name">${b.name}</div>
+        <div class="biller-acct">${b.acct}</div>
+      </div>
+      <span class="biller-arrow">&#8250;</span>`;
+    listEl.appendChild(d);
+  });
+
+  /* ---- RENDER DATES ---- */
+  function renderDates() {
+    const container = document.getElementById('dateList');
+    container.innerHTML = '';
+    const today = new Date();
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(today); d.setDate(today.getDate() + i);
+      const label = `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}`;
+      const full = i === 0 ? `${label} (Today)` : label;
+      const isSelected = i === 0;
+
+      const el = document.createElement('div');
+      el.className = 'date-item' + (isSelected ? ' selected' : '');
+      el.dataset.label = label;
+      el.onclick = () => pickDate(el, label);
+      el.innerHTML = `
+        <span class="cal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="date-text">${full}</span>
+        ${isSelected ? '<span class="date-check">&#10003;</span>' : ''}`;
+      container.appendChild(el);
+
+      if (isSelected) selected.dateLabel = label;
+    }
+  }
+  renderDates();
+
+  /* ---- NAVIGATION ---- */
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function selectBiller(i) {
+    selected.biller = billers[i];
+    document.getElementById('amtIcon').innerHTML = billerSVG;
+    document.getElementById('amtName').textContent = billers[i].name;
+    document.getElementById('amtAcct').textContent = billers[i].acct;
+    document.getElementById('amountInput').value = '';
+    validateAmount();
+    show('s-amount');
+    document.getElementById('amountInput').focus();
+  }
+
+  function validateAmount() {
+    const v = parseFloat(document.getElementById('amountInput').value);
+    document.getElementById('amtContinue').disabled = !(v > 0);
+    selected.amount = v || 0;
+  }
+
+  function goToDate() { show('s-date'); }
+
+  function pickDate(el, label) {
+    document.querySelectorAll('.date-item').forEach(d => {
+      d.classList.remove('selected');
+      const chk = d.querySelector('.date-check');
+      if (chk) chk.remove();
+    });
+    el.classList.add('selected');
+    const check = document.createElement('span');
+    check.className = 'date-check';
+    check.innerHTML = '&#10003;';
+    el.appendChild(check);
+    selected.dateLabel = label;
+  }
+
+  function goToReview() {
+    document.getElementById('reviewIcon').innerHTML = billerSVG;
+    document.getElementById('reviewName').textContent = selected.biller.name;
+    document.getElementById('reviewAmount').textContent = '$' + selected.amount.toFixed(2);
+    document.getElementById('reviewToAcct').textContent = selected.biller.acct;
+    document.getElementById('reviewDate').textContent = selected.dateLabel;
+    show('s-review');
+  }
+
+  function goToSuccess() {
+    document.getElementById('successAmount').textContent = '$' + selected.amount.toFixed(2);
+    document.getElementById('successTo').textContent = 'to ' + selected.biller.name;
+    document.getElementById('successDate').textContent = 'Payment date: ' + selected.dateLabel;
+    document.getElementById('confirmCode').textContent = generateCode();
+    show('s-success');
+  }
+
+  function generateCode() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code = 'BP';
+    for (let i = 0; i < 7; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+</script>
+</body>
+</html>
